@@ -6,6 +6,8 @@ import Auth.Flow
 import Browser exposing (UrlRequest(..))
 import Browser.Navigation
 import Components.LoginModal
+import Duration
+import Effect.Browser.Events
 import Effect.Browser.Navigation
 import Effect.Command as Command exposing (Command, FrontendOnly)
 import Effect.Lamdera
@@ -53,11 +55,18 @@ app =
 
 
 subscriptions : Model -> Subscription FrontendOnly FrontendMsg
-subscriptions _ =
+subscriptions model =
     Subscription.batch
-        [ Ports.ConsoleLogger.logReceived ConsoleLogReceived
-        , Ports.Clipboard.copyResult ClipboardResult
-        ]
+        ([ Ports.ConsoleLogger.logReceived ConsoleLogReceived
+         , Ports.Clipboard.copyResult ClipboardResult
+         ]
+            ++ (if model.currentRoute == Examples && model.shaderRunning then
+                    [ Effect.Browser.Events.onAnimationFrameDelta (Duration.inSeconds >> ShaderAnimationTick) ]
+
+                else
+                    []
+               )
+        )
 
 
 init : Url -> Effect.Browser.Navigation.Key -> ( FrontendModel, Command FrontendOnly ToBackend FrontendMsg )
@@ -82,6 +91,11 @@ init url key =
             , profileDropdownOpen = False
             , loginModalOpen = False
             , portFeedback = Nothing
+            , shaderTimeSeconds = 0
+            , shaderRunning = True
+            , exampleChartMetric = ThroughputMetric
+            , exampleChartRange = Last14Days
+            , exampleChartHoveredIndex = Nothing
             }
     in
     inits model route
@@ -248,6 +262,31 @@ update msg model =
         AgentKeys_RefreshClicked ->
             ( { model | agentKeysPage = { keys = model.agentKeysPage.keys, notes = model.agentKeysPage.notes, loading = True } }
             , Effect.Lamdera.sendToBackend AgentKeys_List
+            )
+
+        ShaderAnimationTick deltaSeconds ->
+            ( { model | shaderTimeSeconds = model.shaderTimeSeconds + deltaSeconds }
+            , Command.none
+            )
+
+        ToggleShaderAnimation ->
+            ( { model | shaderRunning = not model.shaderRunning }
+            , Command.none
+            )
+
+        ExampleChartMetricSelected metric ->
+            ( { model | exampleChartMetric = metric, exampleChartHoveredIndex = Nothing }
+            , Command.none
+            )
+
+        ExampleChartRangeSelected range ->
+            ( { model | exampleChartRange = range, exampleChartHoveredIndex = Nothing }
+            , Command.none
+            )
+
+        ExampleChartHovered maybeIdx ->
+            ( { model | exampleChartHoveredIndex = maybeIdx }
+            , Command.none
             )
 
 

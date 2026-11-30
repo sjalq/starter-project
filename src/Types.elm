@@ -21,6 +21,8 @@ module Types exposing
     , EmailPasswordCredentials
     , EmailPasswordFormModel
     , EmailPasswordFormMsg(..)
+    , ExampleChartMetric(..)
+    , ExampleChartRange(..)
     , FrontendModel
     , FrontendMsg(..)
     , LoginState(..)
@@ -103,7 +105,23 @@ type alias FrontendModel =
     , profileDropdownOpen : Bool
     , loginModalOpen : Bool
     , portFeedback : Maybe String
+    , shaderTimeSeconds : Float
+    , shaderRunning : Bool
+    , exampleChartMetric : ExampleChartMetric
+    , exampleChartRange : ExampleChartRange
+    , exampleChartHoveredIndex : Maybe Int
     }
+
+
+type ExampleChartMetric
+    = ThroughputMetric
+    | LatencyMetric
+
+
+type ExampleChartRange
+    = Last7Days
+    | Last14Days
+    | AllDays
 
 
 type alias AuthorizePageModel =
@@ -285,6 +303,11 @@ type FrontendMsg
     | AuthorizePage_DenyClicked
     | AgentKeys_RevokeClicked String
     | AgentKeys_RefreshClicked
+    | ShaderAnimationTick Float
+    | ToggleShaderAnimation
+    | ExampleChartMetricSelected ExampleChartMetric
+    | ExampleChartRangeSelected ExampleChartRange
+    | ExampleChartHovered (Maybe Int)
 
 
 type ToBackend

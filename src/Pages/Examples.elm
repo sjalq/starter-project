@@ -2,7 +2,9 @@ module Pages.Examples exposing (..)
 
 import Components.Button
 import Components.Card
+import Components.GlslExample
 import Components.Header
+import Components.LineChart
 import Html exposing (..)
 import Html.Attributes as Attr
 import Theme
@@ -41,6 +43,8 @@ view model colors =
                     , p [ Attr.class "mt-4 text-xs md:text-sm", Attr.style "color" colors.secondaryText ]
                         [ text "Paste anywhere (Ctrl+V or Cmd+V) to check the result." ]
                     ]
+                , viewGraphingExampleCard model colors
+                , viewGlslExampleCard model colors
                 , Components.Card.withTitle colors
                     "LLM Agent Guide & Device Auth Demo"
                     [ p [ Attr.class "mb-3 text-sm md:text-base", Attr.style "color" colors.primaryText ]
@@ -87,3 +91,141 @@ viewPortFeedback model colors =
 
         Nothing ->
             text ""
+
+
+viewGlslExampleCard : FrontendModel -> Theme.Colors -> Html FrontendMsg
+viewGlslExampleCard model colors =
+    Components.Card.withTitle colors
+        "GLSL Shader Example (WebGL)"
+        [ p [ Attr.class "mb-4 text-sm md:text-base", Attr.style "color" colors.primaryText ]
+            [ text "Pure Elm WebGL shader compiled inline via [glsl| ... |] in src/Components/GlslExample.elm, driven by onAnimationFrameDelta only while on this page." ]
+        , Components.GlslExample.view
+            { timeSeconds = model.shaderTimeSeconds
+            , isDark = model.preferences.darkMode
+            , width = 680
+            , height = 200
+            }
+        , div [ Attr.class "mt-4 flex items-center gap-3" ]
+            [ Components.Button.secondary colors
+                (Just ToggleShaderAnimation)
+                (if model.shaderRunning then
+                    "Pause Shader"
+
+                 else
+                    "Resume Shader"
+                )
+            , span [ Attr.class "text-xs font-mono", Attr.style "color" colors.secondaryText ]
+                [ text ("t = " ++ String.fromInt (round model.shaderTimeSeconds) ++ "s") ]
+            ]
+        ]
+
+
+viewGraphingExampleCard : FrontendModel -> Theme.Colors -> Html FrontendMsg
+viewGraphingExampleCard model colors =
+    let
+        series =
+            case model.exampleChartMetric of
+                ThroughputMetric ->
+                    { title = "Daily Requests (Synthetic Demo)"
+                    , unit = "req"
+                    , accent = "#3b82f6"
+                    , points = sampleThroughputPoints
+                    }
+
+                LatencyMetric ->
+                    { title = "P95 Latency (Synthetic Demo)"
+                    , unit = "ms"
+                    , accent = "#10b981"
+                    , points = sampleLatencyPoints
+                    }
+
+        visiblePoints =
+            case model.exampleChartRange of
+                Last7Days ->
+                    series.points |> List.drop (max 0 (List.length series.points - 7))
+
+                Last14Days ->
+                    series.points |> List.drop (max 0 (List.length series.points - 14))
+
+                AllDays ->
+                    series.points
+
+        buttonFor isActive msg label =
+            if isActive then
+                Components.Button.primary colors (Just msg) label
+
+            else
+                Components.Button.secondary colors (Just msg) label
+    in
+    Components.Card.withTitle colors
+        "Pure-Elm SVG Graphing Example"
+        [ p [ Attr.class "mb-4 text-sm md:text-base", Attr.style "color" colors.primaryText ]
+            [ text "Responsive SVG area/line chart in src/Components/LineChart.elm with gradient fill, gridlines, hover crosshair, and tooltip, zero JS charting libraries." ]
+        , div [ Attr.class "flex flex-wrap items-center justify-between gap-3 mb-4" ]
+            [ div [ Attr.class "flex gap-2" ]
+                [ buttonFor (model.exampleChartMetric == ThroughputMetric) (ExampleChartMetricSelected ThroughputMetric) "Throughput"
+                , buttonFor (model.exampleChartMetric == LatencyMetric) (ExampleChartMetricSelected LatencyMetric) "Latency"
+                ]
+            , div [ Attr.class "flex gap-2" ]
+                [ buttonFor (model.exampleChartRange == Last7Days) (ExampleChartRangeSelected Last7Days) "7d"
+                , buttonFor (model.exampleChartRange == Last14Days) (ExampleChartRangeSelected Last14Days) "14d"
+                , buttonFor (model.exampleChartRange == AllDays) (ExampleChartRangeSelected AllDays) "All"
+                ]
+            ]
+        , Components.LineChart.view
+            { title = series.title
+            , unit = series.unit
+            , accentColor = series.accent
+            , gradientId = "examples-line-chart-fill"
+            , points = visiblePoints
+            , hoveredIndex = model.exampleChartHoveredIndex
+            , onHover = ExampleChartHovered
+            , colors = colors
+            }
+        ]
+
+
+sampleThroughputPoints : List Components.LineChart.DataPoint
+sampleThroughputPoints =
+    [ { label = "Day 1", value = 840 }
+    , { label = "Day 2", value = 920 }
+    , { label = "Day 3", value = 1050 }
+    , { label = "Day 4", value = 980 }
+    , { label = "Day 5", value = 1180 }
+    , { label = "Day 6", value = 1310 }
+    , { label = "Day 7", value = 1240 }
+    , { label = "Day 8", value = 1420 }
+    , { label = "Day 9", value = 1560 }
+    , { label = "Day 10", value = 1490 }
+    , { label = "Day 11", value = 1680 }
+    , { label = "Day 12", value = 1790 }
+    , { label = "Day 13", value = 1910 }
+    , { label = "Day 14", value = 2050 }
+    , { label = "Day 15", value = 1980 }
+    , { label = "Day 16", value = 2140 }
+    , { label = "Day 17", value = 2290 }
+    , { label = "Day 18", value = 2410 }
+    ]
+
+
+sampleLatencyPoints : List Components.LineChart.DataPoint
+sampleLatencyPoints =
+    [ { label = "Day 1", value = 64 }
+    , { label = "Day 2", value = 61 }
+    , { label = "Day 3", value = 58 }
+    , { label = "Day 4", value = 62 }
+    , { label = "Day 5", value = 55 }
+    , { label = "Day 6", value = 52 }
+    , { label = "Day 7", value = 49 }
+    , { label = "Day 8", value = 51 }
+    , { label = "Day 9", value = 47 }
+    , { label = "Day 10", value = 45 }
+    , { label = "Day 11", value = 46 }
+    , { label = "Day 12", value = 43 }
+    , { label = "Day 13", value = 41 }
+    , { label = "Day 14", value = 39 }
+    , { label = "Day 15", value = 42 }
+    , { label = "Day 16", value = 38 }
+    , { label = "Day 17", value = 36 }
+    , { label = "Day 18", value = 35 }
+    ]

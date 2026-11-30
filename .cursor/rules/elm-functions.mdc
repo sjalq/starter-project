@@ -159,12 +159,41 @@ alwaysApply: true
 24 view config
 166 inputStyles colors
 
+## src/Components/GlslExample.elm
+### Components.GlslExample
+45 view config
+80 quadMesh
+94 vertexShader
+107 fragmentShader
+
 ## src/Components/Header.elm
 ### Components.Header
 23 view config
 73 pageHeader colors title subtitle
 83 sectionHeader colors title
 93 cardHeader colors title
+
+## src/Components/LineChart.elm
+### Components.LineChart
+50 viewBoxWidth
+55 viewBoxHeight
+60 padLeft
+65 padRight
+70 padTop
+75 padBottom
+80 plotWidth
+85 plotHeight
+92 xForIndex totalCount index
+103 yForValue maxVal value
+121 niceMax rawMax
+158 formatAbbreviatedNumber value
+184 formatOneDecimal n
+203 view config
+302 viewGridlines colors yMax
+341 viewXAxisLabels colors count points
+368 viewDots accentColor coords
+383 viewHoverTooltip config count yMax
+475 viewHoverTargets config count
 
 ## src/Components/LoginModal.elm
 ### Components.LoginModal
@@ -199,21 +228,21 @@ alwaysApply: true
 
 ## src/Frontend.elm
 ### Frontend
-43 app
-56 subscriptions _
-64 init url key
-91 inits model route
-127 update msg model
-255 updateFromBackend msg model
-428 view model
-460 callbackForAuth0Auth model url key
-469 callbackForGoogleAuth model url key
-478 authCallbackCmd model url key
-495 initWithAuth url key
-513 updateEmailPasswordAuth authMsg model
-558 emptyEmailPasswordForm
-569 updateEmailPasswordForm msg model
-601 authUpdateFromBackend authToFrontendMsg model
+45 app
+58 subscriptions model
+73 init url key
+105 inits model route
+141 update msg model
+294 updateFromBackend msg model
+467 view model
+499 callbackForAuth0Auth model url key
+508 callbackForGoogleAuth model url key
+517 authCallbackCmd model url key
+534 initWithAuth url key
+552 updateEmailPasswordAuth authMsg model
+597 emptyEmailPasswordForm
+608 updateEmailPasswordForm msg model
+640 authUpdateFromBackend authToFrontendMsg model
 
 ## src/LamderaRPC.elm
 ### LamderaRPC
@@ -307,9 +336,13 @@ alwaysApply: true
 
 ## src/Pages/Examples.elm
 ### Pages.Examples
-13 init model
-18 view model colors
-77 viewPortFeedback model colors
+15 init model
+20 view model colors
+81 viewPortFeedback model colors
+97 viewGlslExampleCard model colors
+124 viewGraphingExampleCard model colors
+189 sampleThroughputPoints
+212 sampleLatencyPoints
 
 ## src/Pages/PageFrame.elm
 ### Pages.PageFrame
@@ -445,5 +478,5 @@ alwaysApply: true
 
 ## src/Types.elm
 ### Types
-397 defaultPreferences
+420 defaultPreferences
 

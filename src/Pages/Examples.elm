@@ -42,6 +42,22 @@ view model colors =
                         [ text "Paste anywhere (Ctrl+V or Cmd+V) to check the result." ]
                     ]
                 , Components.Card.withTitle colors
+                    "LLM Agent Guide & Device Auth Demo"
+                    [ p [ Attr.class "mb-3 text-sm md:text-base", Attr.style "color" colors.primaryText ]
+                        [ text "This starter ships a complete, self-describing LLM agent guide and secure RFC 8628 device authorization loop." ]
+                    , ul [ Attr.class "list-disc list-inside space-y-1 text-sm mb-4", Attr.style "color" colors.secondaryText ]
+                        [ li [] [ text "POST /_r/agentGuide (and /llm_guide.md) serves the generated API guide" ]
+                        , li [] [ text "POST /_r/agentRequestAuth + /authorize + POST /_r/agentPollAuth issues single-use Bearer tokens" ]
+                        , li [] [ text "POST /_r/agentBoot, /_r/agentRead, and /_r/agentApply operate on per-user demo notes" ]
+                        ]
+                    , a
+                        [ Attr.href "/agent-keys"
+                        , Attr.class "inline-block underline text-sm font-medium"
+                        , Attr.style "color" colors.primaryText
+                        ]
+                        [ text "Open Agent Keys & Demo Notes" ]
+                    ]
+                , Components.Card.withTitle colors
                     "How It Works"
                     [ p [ Attr.class "mb-4 text-sm md:text-base", Attr.style "color" colors.primaryText ]
                         [ text "This example demonstrates the elm-pkg-js standard for Lamdera:" ]

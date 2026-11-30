@@ -6,6 +6,8 @@ import Components.Tab
 import Html exposing (..)
 import Html.Attributes as Attr
 import Pages.Admin
+import Pages.AgentKeys
+import Pages.Authorize
 import Pages.Default
 import Pages.Examples
 import Route
@@ -44,6 +46,14 @@ viewTabs model =
             , { label = "Examples", href = Route.toString Examples, isActive = model.currentRoute == Examples, colors = colors }
             ]
 
+        userTabs =
+            case model.currentUser of
+                Just _ ->
+                    [ { label = "Agent Keys", href = Route.toString AgentKeys, isActive = model.currentRoute == AgentKeys, colors = colors } ]
+
+                Nothing ->
+                    []
+
         adminTabs =
             case model.currentUser of
                 Just user ->
@@ -57,7 +67,7 @@ viewTabs model =
                     []
 
         allTabs =
-            baseTabs ++ adminTabs
+            baseTabs ++ userTabs ++ adminTabs
     in
     div
         [ Attr.class "relative py-4 md:py-8 px-4 border-b"
@@ -129,6 +139,12 @@ viewCurrentPage model =
 
             Examples ->
                 Pages.Examples.view model colors
+
+            Authorize _ ->
+                Pages.Authorize.view model colors
+
+            AgentKeys ->
+                Pages.AgentKeys.view model colors
 
             NotFound ->
                 viewNotFoundPage colors

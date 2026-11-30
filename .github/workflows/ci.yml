@@ -48,8 +48,8 @@ jobs:
       - name: Build (docs, tests, compile)
         run: node compile.js
 
-      - name: Generated function index is committed and current
-        run: git diff --exit-code -- .cursor/rules/elm-functions.mdc
+      - name: Generated files are committed and current
+        run: git diff --exit-code -- .cursor/rules/elm-functions.mdc public/llm_guide.md public/llms.txt public/llms-full.txt public/.well-known/llms.txt src/Agent/GuideText.elm
 
       - name: elm-review
         run: npm run review
@@ -60,4 +60,4 @@ jobs:
           npm run test:cli
 
       - name: Syntax-check Node scripts
-        run: for f in compile.js reset.js LLMBuildTools/*.cjs; do node --check "$f"; done
+        run: for f in compile.js reset.js LLMBuildTools/*.cjs scripts/node/generate-llm-guide.js; do node --check "$f"; done

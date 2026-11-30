@@ -1,0 +1,9 @@
+# Lamdera Starter Kit
+
+> A Lamdera (Elm) web application template with a self-describing JSON RPC API and secure RFC 8628 device authorization for LLM agents. Pages are a JavaScript app; agents should use the JSON RPC API via curl.
+
+## Docs
+
+- [Full Agent Guide](/llms-full.txt): complete device auth flow, bootstrap, endpoints, ops vocabulary, and error codes.
+- [Agent Guide (Markdown)](/llm_guide.md): same full guide at the legacy path.
+- [Agent Guide (RPC)](/_r/agentGuide): POST {} with Content-Type: application/json (no auth required; bypasses CDN/WebFetch proxies).

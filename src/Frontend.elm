@@ -70,6 +70,8 @@ init url key =
             { key = key
             , currentRoute = route
             , adminPage = { logs = [] }
+            , authorizePage = { userCode = "", state = AuthorizePage_Loading }
+            , agentKeysPage = { keys = [], notes = [], loading = False }
             , authFlow = Auth.Common.Idle
             , authRedirectBaseUrl = { url | query = Nothing, fragment = Nothing }
             , login = NotLogged False
@@ -99,6 +101,23 @@ inits model route =
         Examples ->
             Pages.Examples.init model
                 |> Tuple.mapSecond (Command.fromCmd "Examples.init")
+
+        Authorize maybeCode ->
+            case maybeCode of
+                Just code ->
+                    ( { model | authorizePage = { userCode = code, state = AuthorizePage_Loading } }
+                    , Effect.Lamdera.sendToBackend (AuthPage_FetchInfo code)
+                    )
+
+                Nothing ->
+                    ( { model | authorizePage = { userCode = "", state = AuthorizePage_Expired } }
+                    , Command.none
+                    )
+
+        AgentKeys ->
+            ( { model | agentKeysPage = { keys = model.agentKeysPage.keys, notes = model.agentKeysPage.notes, loading = True } }
+            , Effect.Lamdera.sendToBackend AgentKeys_List
+            )
 
         _ ->
             ( model, Command.none )
@@ -211,6 +230,26 @@ update msg model =
             , Command.none
             )
 
+        AuthorizePage_ApproveClicked ->
+            ( model
+            , Effect.Lamdera.sendToBackend (AuthPage_Approve model.authorizePage.userCode)
+            )
+
+        AuthorizePage_DenyClicked ->
+            ( model
+            , Effect.Lamdera.sendToBackend (AuthPage_Deny model.authorizePage.userCode)
+            )
+
+        AgentKeys_RevokeClicked tokenId ->
+            ( model
+            , Effect.Lamdera.sendToBackend (AgentKeys_Revoke tokenId)
+            )
+
+        AgentKeys_RefreshClicked ->
+            ( { model | agentKeysPage = { keys = model.agentKeysPage.keys, notes = model.agentKeysPage.notes, loading = True } }
+            , Effect.Lamdera.sendToBackend AgentKeys_List
+            )
+
 
 updateFromBackend : ToFrontend -> Model -> ( Model, Command FrontendOnly ToBackend FrontendMsg )
 updateFromBackend msg model =
@@ -231,11 +270,115 @@ updateFromBackend msg model =
                 |> Tuple.mapSecond (Command.fromCmd "AuthToFrontend")
 
         AuthSuccess userInfo ->
+            let
+                postAuthCmds =
+                    case model.currentRoute of
+                        Authorize (Just code) ->
+                            [ Effect.Lamdera.sendToBackend GetUserToBackend
+                            , Effect.Lamdera.sendToBackend (AuthPage_FetchInfo code)
+                            ]
+
+                        AgentKeys ->
+                            [ Effect.Lamdera.sendToBackend GetUserToBackend
+                            , Effect.Lamdera.sendToBackend AgentKeys_List
+                            ]
+
+                        _ ->
+                            [ Effect.Lamdera.sendToBackend GetUserToBackend
+                            , Effect.Browser.Navigation.pushUrl model.key "/"
+                            ]
+            in
             ( { model | login = LoggedIn userInfo, pendingAuth = False, loginModalOpen = False }
-            , Command.batch
-                [ Effect.Lamdera.sendToBackend GetUserToBackend
-                , Effect.Browser.Navigation.pushUrl model.key "/"
-                ]
+            , Command.batch postAuthCmds
+            )
+
+        AuthPage_InfoResult maybeInfo ->
+            let
+                nextState =
+                    case maybeInfo of
+                        Just info ->
+                            let
+                                isLoggedIn =
+                                    case model.login of
+                                        LoggedIn _ ->
+                                            True
+
+                                        _ ->
+                                            model.currentUser /= Nothing
+                            in
+                            if isLoggedIn then
+                                AuthorizePage_ShowApproval info
+
+                            else
+                                AuthorizePage_NeedsLogin info
+
+                        Nothing ->
+                            AuthorizePage_Expired
+
+                oldAuth =
+                    model.authorizePage
+            in
+            ( { model | authorizePage = { oldAuth | state = nextState } }
+            , Command.none
+            )
+
+        AuthPage_ApproveResult result ->
+            let
+                nextState =
+                    case result of
+                        Ok () ->
+                            AuthorizePage_Approved
+
+                        Err err ->
+                            AuthorizePage_Error err
+
+                oldAuth =
+                    model.authorizePage
+            in
+            ( { model | authorizePage = { oldAuth | state = nextState } }
+            , Command.none
+            )
+
+        AuthPage_DenyResult result ->
+            let
+                nextState =
+                    case result of
+                        Ok () ->
+                            AuthorizePage_Denied
+
+                        Err err ->
+                            AuthorizePage_Error err
+
+                oldAuth =
+                    model.authorizePage
+            in
+            ( { model | authorizePage = { oldAuth | state = nextState } }
+            , Command.none
+            )
+
+        AgentKeys_Loaded keys notes ->
+            ( { model | agentKeysPage = { keys = keys, notes = notes, loading = False } }
+            , Command.none
+            )
+
+        AgentKeys_Revoked tokenId ->
+            let
+                updatedKeys =
+                    List.map
+                        (\k ->
+                            if k.id == tokenId then
+                                { k | revoked = True }
+
+                            else
+                                k
+                        )
+                        model.agentKeysPage.keys
+
+                oldPage =
+                    model.agentKeysPage
+            in
+            ( { model | agentKeysPage = { oldPage | keys = updatedKeys } }
+            , Command.none
             )
 
         UserInfoMsg mUserinfo ->
@@ -244,17 +387,32 @@ updateFromBackend msg model =
                     ( { model | login = LoggedIn userInfo, pendingAuth = False }, Command.none )
 
                 Nothing ->
-                    ( { model | login = NotLogged False, currentUser = Nothing, adminPage = { logs = [] }, pendingAuth = False, preferences = defaultPreferences }, Command.none )
+                    ( { model | login = NotLogged False, currentUser = Nothing, adminPage = { logs = [] }, agentKeysPage = { keys = [], notes = [], loading = False }, pendingAuth = False, preferences = defaultPreferences }, Command.none )
 
         UserDataToFrontend currentUser ->
             let
+                updatedAuthorizePage =
+                    case model.authorizePage.state of
+                        AuthorizePage_NeedsLogin info ->
+                            { userCode = model.authorizePage.userCode, state = AuthorizePage_ShowApproval info }
+
+                        _ ->
+                            model.authorizePage
+
                 modelWithUser =
-                    { model | currentUser = Just currentUser, preferences = currentUser.preferences }
+                    { model
+                        | currentUser = Just currentUser
+                        , preferences = currentUser.preferences
+                        , authorizePage = updatedAuthorizePage
+                    }
             in
             case model.currentRoute of
                 Admin adminRoute ->
                     Pages.Admin.init modelWithUser adminRoute
                         |> Tuple.mapSecond (Command.fromCmd "Admin.init")
+
+                AgentKeys ->
+                    ( modelWithUser, Effect.Lamdera.sendToBackend AgentKeys_List )
 
                 _ ->
                     ( modelWithUser, Command.none )

@@ -22,6 +22,8 @@ parser =
         , Parser.map (\params -> Admin (AdminLogs params))
             (s "admin" </> s "logs" <?> logsQueryParser)
         , Parser.map Examples (s "examples")
+        , Parser.map Authorize (s "authorize" <?> Query.string "code")
+        , Parser.map AgentKeys (s "agent-keys")
         ]
 
 
@@ -53,6 +55,17 @@ toString route =
 
         Examples ->
             "/examples"
+
+        Authorize maybeCode ->
+            case maybeCode of
+                Just code ->
+                    "/authorize?code=" ++ percentEncode code
+
+                Nothing ->
+                    "/authorize"
+
+        AgentKeys ->
+            "/agent-keys"
 
         NotFound ->
             "/not-found"

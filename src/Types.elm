@@ -1,4 +1,44 @@
-module Types exposing (AdminLogsUrlParams, AdminPageModel, AdminRoute(..), BackendModel, BackendMsg(..), BrowserCookie, ConnectionId, Email, EmailPasswordAuthMsg(..), EmailPasswordAuthResult(..), EmailPasswordAuthToBackend(..), EmailPasswordCredentials, EmailPasswordFormModel, EmailPasswordFormMsg(..), FrontendModel, FrontendMsg(..), LoginState(..), PollData, PollingStatus(..), PollingToken, Preferences, Role(..), Route(..), ToBackend(..), ToFrontend(..), User, UserFrontend, defaultPreferences)
+module Types exposing
+    ( AdminLogsUrlParams
+    , AdminPageModel
+    , AdminRoute(..)
+    , AgentIdempotencyEntry
+    , AgentKeySummary
+    , AgentKeysPageModel
+    , AgentRateState
+    , AgentToken
+    , AuthorizePageModel
+    , AuthorizePageState(..)
+    , BackendModel
+    , BackendMsg(..)
+    , BrowserCookie
+    , ConnectionId
+    , DemoNote
+    , Email
+    , EmailPasswordAuthMsg(..)
+    , EmailPasswordAuthResult(..)
+    , EmailPasswordAuthToBackend(..)
+    , EmailPasswordCredentials
+    , EmailPasswordFormModel
+    , EmailPasswordFormMsg(..)
+    , FrontendModel
+    , FrontendMsg(..)
+    , LoginState(..)
+    , PendingAuthInfo
+    , PendingAuthStatus(..)
+    , PendingAuthorization
+    , PollData
+    , PollingStatus(..)
+    , PollingToken
+    , Preferences
+    , Role(..)
+    , Route(..)
+    , ToBackend(..)
+    , ToFrontend(..)
+    , User
+    , UserFrontend
+    , defaultPreferences
+    )
 
 import Auth.Common
 import Browser exposing (UrlRequest)
@@ -25,6 +65,8 @@ type Route
     = Default
     | Admin AdminRoute
     | Examples
+    | Authorize (Maybe String)
+    | AgentKeys
     | NotFound
 
 
@@ -49,6 +91,8 @@ type alias FrontendModel =
     { key : Effect.Browser.Navigation.Key
     , currentRoute : Route
     , adminPage : AdminPageModel
+    , authorizePage : AuthorizePageModel
+    , agentKeysPage : AgentKeysPageModel
     , authFlow : Auth.Common.Flow
     , authRedirectBaseUrl : Url
     , login : LoginState
@@ -59,6 +103,102 @@ type alias FrontendModel =
     , profileDropdownOpen : Bool
     , loginModalOpen : Bool
     , portFeedback : Maybe String
+    }
+
+
+type alias AuthorizePageModel =
+    { userCode : String
+    , state : AuthorizePageState
+    }
+
+
+type AuthorizePageState
+    = AuthorizePage_Loading
+    | AuthorizePage_NeedsLogin PendingAuthInfo
+    | AuthorizePage_ShowApproval PendingAuthInfo
+    | AuthorizePage_Approved
+    | AuthorizePage_Denied
+    | AuthorizePage_Expired
+    | AuthorizePage_Error String
+
+
+type alias PendingAuthInfo =
+    { userCode : String
+    , agentName : String
+    , agentEmoji : String
+    , expiresInSeconds : Int
+    }
+
+
+type alias AgentKeysPageModel =
+    { keys : List AgentKeySummary
+    , notes : List DemoNote
+    , loading : Bool
+    }
+
+
+type alias AgentKeySummary =
+    { id : String
+    , agentName : String
+    , agentEmoji : String
+    , createdAt : Int
+    , lastUsedAt : Maybe Int
+    , revoked : Bool
+    }
+
+
+type alias DemoNote =
+    { id : Int
+    , ownerEmail : Email
+    , title : String
+    , body : String
+    , updatedAt : Int
+    }
+
+
+type alias AgentToken =
+    { id : String
+    , hashedSecret : String
+    , salt : String
+    , ownerEmail : Email
+    , agentName : String
+    , agentEmoji : String
+    , createdAt : Int
+    , lastUsedAt : Maybe Int
+    , revokedAt : Maybe Int
+    }
+
+
+type alias AgentRateState =
+    { windowStartMillis : Int
+    , callsInWindow : Int
+    }
+
+
+type alias AgentIdempotencyEntry =
+    { key : String
+    , responseJson : String
+    }
+
+
+{-| MISI: Plaintext bearer tokens are NEVER stored in BackendModel.
+PendingAuth_Approved records only who approved the request; the actual token
+is minted once during agentPollAuth pickup and its entry is immediately removed.
+-}
+type PendingAuthStatus
+    = PendingAuth_AwaitingApproval
+    | PendingAuth_Approved { approvedBy : Email, approvedAtMillis : Int }
+    | PendingAuth_Denied
+
+
+type alias PendingAuthorization =
+    { deviceCode : String
+    , userCode : String
+    , agentName : String
+    , agentEmoji : String
+    , expiresAtMillis : Int
+    , lastPollAtMillis : Maybe Int
+    , status : PendingAuthStatus
     }
 
 
@@ -79,6 +219,17 @@ type alias BackendModel =
     , users : Dict Email User
     , emailPasswordCredentials : Dict Email EmailPasswordCredentials
     , pollingJobs : Dict PollingToken (PollingStatus PollData)
+    , currentTimeMillis : Int
+    , entropySeed : String
+    , entropyCounter : Int
+    , agentTokens : Dict String AgentToken
+    , agentRate : Dict String AgentRateState
+    , agentAuthRate : Dict String AgentRateState
+    , agentIdempotency : Dict String AgentIdempotencyEntry
+    , pendingAuthorizations : Dict String PendingAuthorization
+    , userCodeIndex : Dict String String
+    , demoNotes : Dict Int DemoNote
+    , nextDemoNoteId : Int
     }
 
 
@@ -130,12 +281,21 @@ type FrontendMsg
     | ConsoleLogReceived String
     | CopyToClipboard String
     | ClipboardResult (Result String String)
+    | AuthorizePage_ApproveClicked
+    | AuthorizePage_DenyClicked
+    | AgentKeys_RevokeClicked String
+    | AgentKeys_RefreshClicked
 
 
 type ToBackend
     = A String -- WebSocket message from JS (guaranteed tag 0)
     | Admin_ClearLogs
     | Admin_FetchLogs String -- Search query parameter
+    | AgentKeys_List
+    | AgentKeys_Revoke String
+    | AuthPage_Approve String
+    | AuthPage_Deny String
+    | AuthPage_FetchInfo String
     | AuthToBackend Auth.Common.ToBackend
     | EmailPasswordAuthToBackend EmailPasswordAuthToBackend
     | GetUserToBackend
@@ -151,11 +311,18 @@ type BackendMsg
     | EmailPasswordAuthResult EmailPasswordAuthResult
     | GotJobTime PollingToken Int
     | StoreTaskResult PollingToken (Result String String)
+    | BackendTimeTick Int
+    | GotEntropySeed String
 
 
 type ToFrontend
     = A0 String -- WebSocket message to JS (guaranteed tag 0, '0' < 'A' so A0 < Admin...)
     | Admin_Logs_ToFrontend (List Logger.LogEntry)
+    | AgentKeys_Loaded (List AgentKeySummary) (List DemoNote)
+    | AgentKeys_Revoked String
+    | AuthPage_ApproveResult (Result String ())
+    | AuthPage_DenyResult (Result String ())
+    | AuthPage_InfoResult (Maybe PendingAuthInfo)
     | AuthSuccess Auth.Common.UserInfo
     | AuthToFrontend Auth.Common.ToFrontend
     | NoOpToFrontend

@@ -20,6 +20,21 @@ actionRoleMap msg =
         Admin_ClearLogs ->
             SysAdmin
 
+        AgentKeys_List ->
+            UserRole
+
+        AgentKeys_Revoke _ ->
+            UserRole
+
+        AuthPage_Approve _ ->
+            UserRole
+
+        AuthPage_Deny _ ->
+            UserRole
+
+        AuthPage_FetchInfo _ ->
+            Anonymous
+
         AuthToBackend _ ->
             Anonymous
 

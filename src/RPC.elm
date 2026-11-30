@@ -1,9 +1,11 @@
 module RPC exposing (..)
 
+import Agent.RPC
 import Dict
 import EndpointExample.Price
 import Env
 import Http
+import Json.Encode as Encode
 import Lamdera exposing (SessionId)
 import Lamdera.Json as Json
 import Lamdera.Wire3 as Wire3
@@ -21,34 +23,43 @@ lamdera_handleEndpoints :
 lamdera_handleEndpoints rawReq args model =
     let
         ( result, newModel, cmds ) =
-            case args.endpoint of
-                "getModel" ->
-                    LamderaRPC.handleEndpoint getModel args model
+            case Agent.RPC.handle args.sessionId model args of
+                Just triple ->
+                    triple
 
-                "setModel" ->
-                    LamderaRPC.handleEndpoint setModel args model
+                Nothing ->
+                    case args.endpoint of
+                        "getModel" ->
+                            LamderaRPC.handleEndpoint getModel args model
 
-                "getLogs" ->
-                    LamderaRPC.handleEndpointJson getLogs args model
+                        "setModel" ->
+                            LamderaRPC.handleEndpoint setModel args model
 
-                -- Example of long running process : Crypto Price Endpoints
-                -- Necessary since Lamdera needs to respond immediately and can
-                -- only provide the result after the asynchronous calls to external
-                -- services have been completed.
-                "getPrice" ->
-                    LamderaRPC.handleEndpointJson EndpointExample.Price.getPrice args model
+                        "getLogs" ->
+                            LamderaRPC.handleEndpointJson getLogs args model
 
-                "getPriceResult" ->
-                    LamderaRPC.handleEndpointJson EndpointExample.Price.getPriceResult args model
+                        -- Example of long running process : Crypto Price Endpoints
+                        -- Necessary since Lamdera needs to respond immediately and can
+                        -- only provide the result after the asynchronous calls to external
+                        -- services have been completed.
+                        "getPrice" ->
+                            LamderaRPC.handleEndpointJson EndpointExample.Price.getPrice args model
 
-                _ ->
-                    let
-                        rpcFailure =
-                            LamderaRPC.failWith LamderaRPC.StatusNotFound <| "Unknown endpoint: " ++ args.endpoint
-                    in
-                    ( rpcFailure, model, Cmd.none )
+                        "getPriceResult" ->
+                            LamderaRPC.handleEndpointJson EndpointExample.Price.getPriceResult args model
+
+                        _ ->
+                            let
+                                rpcFailure =
+                                    LamderaRPC.failWith LamderaRPC.StatusNotFound <|
+                                        "Unknown endpoint: '"
+                                            ++ args.endpoint
+                                            ++ "'. Valid endpoints: [agentGuide, agentRequestAuth, agentPollAuth, agentBoot, agentRead, agentApply, getPrice, getPriceResult, getModel, setModel, getLogs]. If you are an LLM agent, POST {} to /_r/agentGuide (no auth) or /_r/agentBoot (with Bearer token)."
+                            in
+                            ( rpcFailure, model, Cmd.none )
     in
-    -- do not waste log space with logging the logs or the model requests
+    -- Do not log model/log dumps, and never log sensitive auth request/response bodies
+    -- (device_code and bearer tokens must never reach BackendModel.logState or disk logs).
     case args.endpoint of
         "getModel" ->
             ( result, newModel, cmds )
@@ -59,8 +70,24 @@ lamdera_handleEndpoints rawReq args model =
         "getLogs" ->
             ( result, newModel, cmds )
 
+        "agentRequestAuth" ->
+            ( result, newModel, cmds ) |> rpcLog (encodeRedactedAuthLog args.endpoint)
+
+        "agentPollAuth" ->
+            ( result, newModel, cmds ) |> rpcLog (encodeRedactedAuthLog args.endpoint)
+
         _ ->
             ( result, newModel, cmds ) |> rpcLog (encodeRPCCallAndResult args result)
+
+
+encodeRedactedAuthLog : String -> String
+encodeRedactedAuthLog endpoint =
+    Encode.encode 0
+        (Encode.object
+            [ ( "endpoint", Encode.string endpoint )
+            , ( "body", Encode.string "[redacted]" )
+            ]
+        )
 
 
 {-| True when the request carries the configured `x-lamdera-model-key`.

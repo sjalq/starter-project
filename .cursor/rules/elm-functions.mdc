@@ -6,6 +6,94 @@ alwaysApply: true
 
 # Elm Functions Reference
 
+## src/Agent/DeviceAuth.elm
+### Agent.DeviceAuth
+50 expiryMillis
+55 minPollIntervalMillis
+60 recommendedPollIntervalSec
+65 maxPendingAuthorizations
+70 requestAuthRateLimitPerMinute
+75 maxAgentNameLength
+80 maxAgentEmojiLength
+87 userCodeAlphabet
+92 formatUserCode entropyHex
+115 hexByteToInt s
+175 normalizeUserCode raw
+182 isExpired nowMillis auth
+187 pruneExpired model
+208 removePending deviceCode model
+221 sanitizeAgentName raw
+241 sanitizeAgentEmoji raw
+258 fetchPendingInfo rawUserCode model
+281 approveByUserCode email rawUserCode model
+321 denyByUserCode rawUserCode model
+360 handleRequestAuth req model
+459 handlePollAuth req model
+
+## src/Agent/GuideText.elm
+### Agent.GuideText
+8 guideText
+
+## src/Agent/Manifest.elm
+### Agent.Manifest
+20 apiVersion
+25 manifestVersion
+30 changelog
+45 encodeBoot args
+74 encodeNote note
+84 encodeChangelogEntry e
+93 endpointCatalog
+151 ep name summary exReq exResp
+163 opsVocabulary
+190 opEntry op summary args example
+200 errorsGlossary
+212 startHerePrompt
+
+## src/Agent/RPC.elm
+### Agent.RPC
+20 maxOpsPerBatch
+25 maxTitleLength
+30 maxBodyLength
+39 handle _ model req
+72 withTokenAndRate req model fn
+122 handleGuide model
+138 handleBoot token _ model
+157 handleRead token _ model
+171 handleApply token body model
+268 lookupIdempotentResponse tokenId key model
+282 ownerNotes email model
+304 noteRefDecoder
+320 noteOpDecoder
+365 applyOpsAtomic ownerEmail nowMillis ops initialModel
+385 resolveRef ref idMap
+400 validateTitle raw
+416 validateBody raw
+431 applyOneOp ownerEmail nowMillis idx op state
+
+## src/Agent/RPCHelpers.elm
+### Agent.RPCHelpers
+15 extractJsonBody req
+27 findHeader targetName headers
+50 jsonError endpoint code msg
+55 jsonErrorWithHeaders endpoint code msg extraHeaders
+74 intToStatus code
+
+## src/Agent/Tokens.elm
+### Agent.Tokens
+37 bearerPrefix
+42 bearerWireFormat id secret
+47 parseBearer raw
+80 hashSecret salt secret
+88 constantTimeEquals a b
+117 verifyBearer authHeader tokens
+146 ratchetEntropy context model
+177 generateTokenIdAndSecret highEntropySeed
+204 rateLimitPerMinute
+209 windowMillis
+217 checkRate limitPerWindow nowMillis maybeState
+238 rateRemaining limitPerWindow nowMillis maybeState
+256 summarize t
+
 ## src/AsyncRPC.elm
 ### AsyncRPC
 29 handleTaskChain sessionId model _ _ config
@@ -32,15 +120,15 @@ alwaysApply: true
 
 ## src/Backend.elm
 ### Backend
-30 app
-41 subscriptions _
-46 init
-72 update msg model
-131 updateFromFrontend sessionId clientId msg model
-232 updateFromFrontendCheckingRights sessionId clientId msg model
-245 getUserFromCookie browserCookie model
-251 userToFrontend user
-260 handleEmailPasswordAuth browserCookie connectionId authMsg model
+38 app
+49 subscriptions _
+54 init
+112 update msg model
+181 updateFromFrontend sessionId clientId msg model
+350 updateFromFrontendCheckingRights sessionId clientId msg model
+363 getUserFromCookie browserCookie model
+369 userToFrontend user
+378 handleEmailPasswordAuth browserCookie connectionId authMsg model
 
 ## src/Components/AuthControls.elm
 ### Components.AuthControls
@@ -107,24 +195,25 @@ alwaysApply: true
 55 auth0AppTenant
 62 sysAdminEmail
 72 mode
+81 appBaseUrl
 
 ## src/Frontend.elm
 ### Frontend
 43 app
 56 subscriptions _
 64 init url key
-89 inits model route
-108 update msg model
-216 updateFromBackend msg model
-270 view model
-302 callbackForAuth0Auth model url key
-311 callbackForGoogleAuth model url key
-320 authCallbackCmd model url key
-337 initWithAuth url key
-355 updateEmailPasswordAuth authMsg model
-400 emptyEmailPasswordForm
-411 updateEmailPasswordForm msg model
-443 authUpdateFromBackend authToFrontendMsg model
+91 inits model route
+127 update msg model
+255 updateFromBackend msg model
+428 view model
+460 callbackForAuth0Auth model url key
+469 callbackForGoogleAuth model url key
+478 authCallbackCmd model url key
+495 initWithAuth url key
+513 updateEmailPasswordAuth authMsg model
+558 emptyEmailPasswordForm
+569 updateEmailPasswordForm msg model
+601 authUpdateFromBackend authToFrontendMsg model
 
 ## src/LamderaRPC.elm
 ### LamderaRPC
@@ -192,6 +281,25 @@ alwaysApply: true
 335 formatTimestamp millis
 353 viewLogin _ colors
 
+## src/Pages/AgentKeys.elm
+### Pages.AgentKeys
+13 view model colors
+38 viewQuickstartCard colors
+59 viewKeysCard keys colors
+73 viewKeyRow colors key
+97 viewNotesCard notes colors
+111 viewNoteRow colors note
+
+## src/Pages/Authorize.elm
+### Pages.Authorize
+13 view model colors
+46 agentSummaryView info colors
+70 detailRow colors label value
+78 needsLoginView info colors
+88 approvalView info colors
+99 approvedView colors
+115 deniedView colors
+
 ## src/Pages/Default.elm
 ### Pages.Default
 12 init model
@@ -201,16 +309,16 @@ alwaysApply: true
 ### Pages.Examples
 13 init model
 18 view model colors
-61 viewPortFeedback model colors
+77 viewPortFeedback model colors
 
 ## src/Pages/PageFrame.elm
 ### Pages.PageFrame
-19 appName
-24 isAdminRoute route
-34 viewTabs model
-86 viewAccountControls model
-110 viewCurrentPage model
-139 viewNotFoundPage colors
+21 appName
+26 isAdminRoute route
+36 viewTabs model
+96 viewAccountControls model
+120 viewCurrentPage model
+155 viewNotFoundPage colors
 
 ## src/Ports/Clipboard.elm
 ### 
@@ -225,12 +333,13 @@ alwaysApply: true
 
 ## src/RPC.elm
 ### RPC
-21 lamdera_handleEndpoints rawReq args model
-73 isAuthorized headers
-83 developmentModelKey
-91 getLogs _ model headers _
-103 getModel _ model request
-118 setModel _ currentModel request
+23 lamdera_handleEndpoints rawReq args model
+84 encodeRedactedAuthLog endpoint
+100 isAuthorized headers
+110 developmentModelKey
+118 getLogs _ model headers _
+130 getModel _ model request
+145 setModel _ currentModel request
 
 ## src/Rights/Auth0.elm
 ### Rights.Auth0
@@ -244,8 +353,8 @@ alwaysApply: true
 ## src/Rights/Permissions.elm
 ### Rights.Permissions
 12 actionRoleMap msg
-45 canPerformAction user action
-59 sessionCanPerformAction model browserCookie action
+60 canPerformAction user action
+74 sessionCanPerformAction model browserCookie action
 
 ## src/Rights/Role.elm
 ### Rights.Role
@@ -263,10 +372,10 @@ alwaysApply: true
 ### Route
 10 defaultLogsParams
 18 parser
-29 logsQueryParser
-37 fromUrl url
-43 toString route
-62 logsParamsToQuery params
+31 logsQueryParser
+39 fromUrl url
+45 toString route
+75 logsParamsToQuery params
 
 ## src/Supplemental.elm
 ### Supplemental
@@ -336,5 +445,5 @@ alwaysApply: true
 
 ## src/Types.elm
 ### Types
-230 defaultPreferences
+397 defaultPreferences
 

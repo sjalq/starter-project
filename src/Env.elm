@@ -1,4 +1,4 @@
-module Env exposing (Mode(..), auth0AppClientId, auth0AppClientSecret, auth0AppTenant, logSize, mode, modelKey, slackApiToken, slackChannel, sysAdminEmail)
+module Env exposing (Mode(..), appBaseUrl, auth0AppClientId, auth0AppClientSecret, auth0AppTenant, logSize, mode, modelKey, slackApiToken, slackChannel, sysAdminEmail)
 
 {-| Per-environment configuration.
 
@@ -71,3 +71,12 @@ type Mode
 mode : Mode
 mode =
     Development
+
+
+{-| Public base URL used in device authorization links returned to LLM agents.
+Override this in the Lamdera dashboard for production deployments (e.g.
+"https://myapp.lamdera.app").
+-}
+appBaseUrl : String
+appBaseUrl =
+    "http://localhost:8000"

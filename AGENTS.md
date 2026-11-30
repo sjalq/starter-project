@@ -4,6 +4,22 @@ Lamdera (Elm) application template. This file (`AGENTS.md`) is the canonical, ha
 
 Reach `lamdera live` at `http://localhost:8000`, never `0.0.0.0`.
 
+## Skills (`.agents/skills/`)
+
+This repo includes [elm-lamdera-skills](https://github.com/sjalq/elm-lamdera-skills) as a git submodule at `.agents/skills/` (bridged at `.claude/skills`). Load the matching `SKILL.md` before working in that area:
+
+| Stage | Skill | When to read |
+|-------|-------|--------------|
+| 1. Think | `.agents/skills/elm-fp-architecture/SKILL.md` | Modeling types, TEA state machines (MISI/MITI), views, refactoring |
+| 2. Discover | `.agents/skills/elm-packages/SKILL.md` | Looking up installed Elm package modules and signatures |
+| 3. Boundary | `.agents/skills/elm-pkg-js/SKILL.md` | Adding or editing JS ports in `elm-pkg-js/` and `src/Ports/` |
+| 4. Scale | `.agents/skills/elm-hot-paths/SKILL.md` | Optimizing `view`, `subscriptions`, `updateFromFrontend`, `Html.Lazy` |
+| 5. Verify | `.agents/skills/elm-testing/SKILL.md` | Writing property/program tests (`Effect.*`) and fixing `elm-review` |
+| 6. Guard | `.agents/skills/lamdera-permissions-wire/SKILL.md` | Adding `ToBackend`/`ToFrontend` messages, roles, or Wire3 tag-0 checks |
+| 7. Expose | `.agents/skills/lamdera-rpc-and-agent-api/SKILL.md` | Building `/_r/` RPC endpoints, `AsyncRPC`, or LLM guides/device auth |
+| 8. Evolve | `.agents/skills/lamdera-evergreen/SKILL.md` | Running `lamdera check` and writing Evergreen migrations |
+| 9. Operate | `.agents/skills/lamdera-ops-repl-logs/SKILL.md` | Using the REPL, reading logs, backing up `BackendModel`, deploying |
+
 ## Commands
 
 ```bash

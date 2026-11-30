@@ -124,7 +124,7 @@ lamdera-websocket-package/    JavaScript WebSocket client for Lamdera (submodule
 
 ## Working with AI assistants
 
-[AGENTS.md](AGENTS.md) is the canonical, harness-agnostic project guide (for Codex, Pi, Claude Code, Antigravity, Gemini CLI, Cursor, Copilot, and others). [CLAUDE.md](CLAUDE.md), [GEMINI.md](GEMINI.md), and [.github/copilot-instructions.md](.github/copilot-instructions.md) delegate to it. `node compile.js` keeps `.cursor/rules/elm-functions.mdc` and the LLM Agent Guide files up to date.
+[AGENTS.md](AGENTS.md) is the canonical, harness-agnostic project guide (for Codex, Pi, Claude Code, Antigravity, Gemini CLI, Cursor, Copilot, and others). [CLAUDE.md](CLAUDE.md), [GEMINI.md](GEMINI.md), and [.github/copilot-instructions.md](.github/copilot-instructions.md) delegate to it. Reusable Elm and Lamdera skills live in the [elm-lamdera-skills](https://github.com/sjalq/elm-lamdera-skills) submodule at `.agents/skills/` (bridged at `.claude/skills`). `node compile.js` keeps `.cursor/rules/elm-functions.mdc` and the LLM Agent Guide files up to date.
 
 ## License
 

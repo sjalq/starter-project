@@ -1,3 +1,6 @@
 [submodule "lamdera-websocket-package"]
 	path = lamdera-websocket-package
 	url = https://github.com/sjalq/lamdera-websocket.git
+[submodule ".agents/skills"]
+	path = .agents/skills
+	url = https://github.com/sjalq/elm-lamdera-skills.git

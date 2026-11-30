@@ -38,6 +38,11 @@ function checkElmPkgJsIncludes() {
 console.log('Checking elm-pkg-js-includes.js...');
 checkElmPkgJsIncludes();
 
+const skillsValidator = path.join(__dirname, '.agents', 'skills', 'validate.mjs');
+if (fs.existsSync(skillsValidator)) {
+  run('node .agents/skills/validate.mjs', 'Validating agent skills...');
+}
+
 run(
   'node LLMBuildTools/gen-elm-functions.cjs --exclude src/Evergreen',
   'Generating Elm function documentation...'

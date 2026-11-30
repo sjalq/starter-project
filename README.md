@@ -128,4 +128,4 @@ lamdera-websocket-package/    JavaScript WebSocket client for Lamdera (submodule
 
 ## License
 
-[MIT](LICENSE)
+[MIT-0 (MIT No Attribution)](LICENSE)

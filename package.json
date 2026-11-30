@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "description": "Production-minded Lamdera (Elm) starter: auth, permissions, RPC, logging, admin area and program tests",
   "author": "Schalk Dormehl",
-  "license": "MIT",
+  "license": "MIT-0",
   "repository": {
     "type": "git",
     "url": "https://github.com/sjalq/starter-project.git"
